@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 172238
+PharmaDesk CI trigger 175222
 
-Private source: Omarmohammed05/pharmadesk @ 348b20f (reorder levels, shortages order, bulk price preview, smoke seeds a receipt).
+Private source: Omarmohammed05/pharmadesk @ 907882f (POS screen, shift open/close, one invoice per retried checkout).
