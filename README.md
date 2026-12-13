@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 201810
+PharmaDesk CI trigger 202720
 
-Private source: Omarmohammed05/pharmadesk @ 090c8da (device mode and pairing).
+Private source: Omarmohammed05/pharmadesk @ 3446d15 (licence server deployed).
