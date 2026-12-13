@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 210335
+PharmaDesk CI trigger 212607
 
-Private source: Omarmohammed05/pharmadesk @ 666336b (network screen).
+Private source: Omarmohammed05/pharmadesk @ f092644 (windows path fix for the catalogue fetch).
