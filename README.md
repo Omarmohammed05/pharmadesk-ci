@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 212607
+PharmaDesk CI trigger 213853
 
-Private source: Omarmohammed05/pharmadesk @ f092644 (windows path fix for the catalogue fetch).
+Private source: Omarmohammed05/pharmadesk @ ef1a89e (shared barcode chooser).
