@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 205501
+PharmaDesk CI trigger 210335
 
-Private source: Omarmohammed05/pharmadesk @ 3061234 (real Egyptian catalogue in the tests).
+Private source: Omarmohammed05/pharmadesk @ 666336b (network screen).
