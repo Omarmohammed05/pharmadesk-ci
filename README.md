@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 180332
+PharmaDesk CI trigger 183443
 
-Private source: Omarmohammed05/pharmadesk @ 1b4964c (Latin digits everywhere).
+Private source: Omarmohammed05/pharmadesk @ 4fd4239 (shift summary dialog, receipt uses pharmacy profile).
