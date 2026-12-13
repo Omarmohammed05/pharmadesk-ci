@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 184132
+PharmaDesk CI trigger 185947
 
-Private source: Omarmohammed05/pharmadesk @ cf62822 (drawer totals exclude change).
+Private source: Omarmohammed05/pharmadesk @ f6e9633 (phase 5 licensing core).
