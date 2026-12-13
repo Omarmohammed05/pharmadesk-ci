@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 175222
+PharmaDesk CI trigger 175717
 
-Private source: Omarmohammed05/pharmadesk @ 907882f (POS screen, shift open/close, one invoice per retried checkout).
+Private source: Omarmohammed05/pharmadesk @ 320ea6c (hold/resume, till returns, receipt printing, shift summary).
