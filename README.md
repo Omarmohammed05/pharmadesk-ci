@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 201130
+PharmaDesk CI trigger 201555
 
-Private source: Omarmohammed05/pharmadesk @ 4003982 (licence Worker on workerd).
+Private source: Omarmohammed05/pharmadesk @ c58483b (LAN mode core).
