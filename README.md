@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 192853
+PharmaDesk CI trigger 194329
 
-Private source: Omarmohammed05/pharmadesk @ 58c7f00 (licence client, acceptance checklist).
+Private source: Omarmohammed05/pharmadesk @ 0e1dcff (licence activation from the app).
