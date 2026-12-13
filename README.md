@@ -5,4 +5,4 @@ It holds no product source; the workflow checks out Omarmohammed05/pharmadesk wi
 
 Trigger: any commit to main.
 
-Builds now run the project's own dist:win script, which never publishes.
+Builds run the project's own dist:win script, which never publishes.
