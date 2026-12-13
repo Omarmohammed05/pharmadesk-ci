@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 235038
+PharmaDesk CI trigger 235851
 
-Private source: Omarmohammed05/pharmadesk @ 8c0222a (local day, walker barcode fix).
+Private source: Omarmohammed05/pharmadesk @ 4f9312b (walker controlled-code fix).
