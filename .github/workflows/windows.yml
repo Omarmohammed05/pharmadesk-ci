@@ -39,9 +39,9 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Package for Windows
+      - name: Build and package for Windows
         working-directory: src
-        run: npx electron-builder --win --x64 --publish never
+        run: npm run dist:win
 
       - name: Packaged selfcheck on Windows
         shell: pwsh
