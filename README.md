@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 201623
+PharmaDesk CI trigger 201810
 
-Private source: Omarmohammed05/pharmadesk @ 4866cd8 (LAN core, typecheck fixed).
+Private source: Omarmohammed05/pharmadesk @ 090c8da (device mode and pairing).
