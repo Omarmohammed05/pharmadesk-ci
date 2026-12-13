@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 230006
+PharmaDesk CI trigger 231241
 
-Private source: Omarmohammed05/pharmadesk @ 39cb017 (phase 7 customers and credit).
+Private source: Omarmohammed05/pharmadesk @ 895907f (phase 7 screens and walker).
