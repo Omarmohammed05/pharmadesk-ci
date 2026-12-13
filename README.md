@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 164715
+PharmaDesk CI trigger 165322
 
-Private source: Omarmohammed05/pharmadesk @ 3cd375f (phase 3 stock and purchases screens).
+Private source: Omarmohammed05/pharmadesk @ 035df6a (dialog focus fix, price columns in search, purchases table).
