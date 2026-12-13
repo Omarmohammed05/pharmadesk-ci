@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 165322
+PharmaDesk CI trigger 172238
 
-Private source: Omarmohammed05/pharmadesk @ 035df6a (dialog focus fix, price columns in search, purchases table).
+Private source: Omarmohammed05/pharmadesk @ 348b20f (reorder levels, shortages order, bulk price preview, smoke seeds a receipt).
