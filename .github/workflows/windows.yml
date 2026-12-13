@@ -1,8 +1,8 @@
 name: windows
 
 # Builds the private PharmaDesk repo on a Windows runner, proves the packaged
-# app runs there, proves the NSIS installer installs and the installed copy
-# runs, then publishes the installer as a release.
+# app runs, proves the NSIS installer installs, walks every screen of the
+# installed copy and fails on any console error, then publishes the installer.
 # This repo is public only so Actions minutes are free; it holds no product
 # source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT with
 # Contents: read on Omarmohammed05/pharmadesk).
@@ -83,6 +83,30 @@ jobs:
           if (-not $r.argon2id) { throw 'Argon2id failed in the installed copy' }
           if (-not $r.integrity) { throw 'Database integrity check failed in the installed copy' }
 
+      - name: Walk every screen of the installed copy
+        shell: pwsh
+        working-directory: src
+        run: |
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
+          $smokeDir = Join-Path $env:RUNNER_TEMP 'smoke'
+          $dataDir = Join-Path $env:RUNNER_TEMP 'smoke-data'
+          New-Item -ItemType Directory -Force -Path $smokeDir, $dataDir | Out-Null
+          $env:PD_DATA_DIR = $dataDir
+          $env:PD_SMOKE_DIR = $smokeDir
+          $proc = Start-Process -FilePath $app -PassThru -Wait
+          Write-Host "smoke exit code: $($proc.ExitCode)"
+          $jsonPath = Join-Path $smokeDir 'smoke.json'
+          if (-not (Test-Path $jsonPath)) { throw 'smoke.json was not written' }
+          $smoke = Get-Content $jsonPath -Raw | ConvertFrom-Json
+          Write-Host "smoke: $($smoke | ConvertTo-Json -Compress -Depth 6)"
+          Copy-Item $jsonPath release/smoke.json
+          $shot = Join-Path $smokeDir 'electron-smoke.png'
+          if (Test-Path $shot) { Copy-Item $shot release/electron-smoke.png }
+          if (-not $smoke.ok) { throw "functional smoke failed: $($smoke.failedStep)" }
+          if ($smoke.screens.Count -lt 8) { throw "only $($smoke.screens.Count) screens were opened" }
+          if ($smoke.consoleErrors.Count -gt 0) { throw "console errors during the walk: $($smoke.consoleErrors -join '; ')" }
+          Write-Host "walked $($smoke.screens.Count) screens with no console errors"
+
       - name: Zip the unpacked build
         shell: pwsh
         working-directory: src
@@ -95,6 +119,8 @@ jobs:
             src/release/*.exe
             src/release/*.zip
             src/release/selfcheck-*.json
+            src/release/smoke.json
+            src/release/electron-smoke.png
           if-no-files-found: error
 
       - name: Publish the installer as a release
@@ -105,8 +131,10 @@ jobs:
           body: |
             Windows installer for PharmaDesk 0.1.0, built from the private pharmadesk repo.
             Unsigned: Windows SmartScreen will warn on first run.
-            Built on windows-latest, packaged selfcheck passed, installed copy selfcheck passed.
+            Built on windows-latest. Packaged selfcheck passed, installed copy selfcheck passed,
+            and the installed copy walked every screen with no console errors (smoke.json attached).
           files: |
             src/release/PharmaDesk-Setup-*.exe
             src/release/*.blockmap
             src/release/selfcheck-*.json
+            src/release/smoke.json
