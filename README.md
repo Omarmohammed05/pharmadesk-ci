@@ -1,8 +1,3 @@
-# pharmadesk-ci
+PharmaDesk CI trigger 155335
 
-Public helper repo for building the private PharmaDesk Windows package.
-It holds no product source; the workflow checks out Omarmohammed05/pharmadesk with the PHARMADESK_TOKEN secret.
-
-Trigger: any commit to main.
-
-Builds run the project's own dist:win script, which never publishes.
+Private source: Omarmohammed05/pharmadesk @ 2f33693 (catalogue screen, detail dialog, import preview).
