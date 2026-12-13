@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 190159
+PharmaDesk CI trigger 191048
 
-Private source: Omarmohammed05/pharmadesk @ eabdaee (licence server core).
+Private source: Omarmohammed05/pharmadesk @ 691bc32 (smoke walker licensed).
