@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 203236
+PharmaDesk CI trigger 205501
 
-Private source: Omarmohammed05/pharmadesk @ 1ed8ad4 (lockfile for the lan workspace).
+Private source: Omarmohammed05/pharmadesk @ 3061234 (real Egyptian catalogue in the tests).
