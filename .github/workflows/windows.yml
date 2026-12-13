@@ -1,0 +1,73 @@
+name: windows
+
+# Builds the private PharmaDesk repo on a Windows runner and uploads the
+# packaged app. This repo is public only so Actions minutes are free; it holds
+# no product source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT
+# with Contents: read on Omarmohammed05/pharmadesk).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out private PharmaDesk source
+        uses: actions/checkout@v4
+        with:
+          repository: Omarmohammed05/pharmadesk
+          token: ${{ secrets.PHARMADESK_TOKEN }}
+          path: src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+
+      - name: Install
+        working-directory: src
+        run: npm ci
+
+      - name: Verify
+        working-directory: src
+        run: |
+          npm run i18n:check
+          npm run typecheck
+          npm test
+
+      - name: Package for Windows
+        working-directory: src
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Packaged selfcheck on Windows
+        shell: pwsh
+        working-directory: src
+        run: |
+          $exe = Resolve-Path 'release/win-unpacked/PharmaDesk.exe'
+          Start-Process -FilePath $exe -ArgumentList '--selfcheck' -Wait
+          Start-Sleep -Seconds 8
+          $sc = Join-Path $env:APPDATA 'PharmaDesk\selfcheck.json'
+          if (-not (Test-Path $sc)) { throw 'selfcheck.json was not written' }
+          $r = Get-Content $sc -Raw | ConvertFrom-Json
+          Write-Host "selfcheck: $($r | ConvertTo-Json -Compress)"
+          $r | ConvertTo-Json | Out-File -Encoding utf8 release/selfcheck.json
+          if (-not $r.argon2id) { throw 'Argon2id failed inside the packaged Windows build' }
+          if (-not $r.integrity) { throw 'Database integrity check failed inside the packaged Windows build' }
+
+      - name: Zip the unpacked build
+        shell: pwsh
+        working-directory: src
+        run: Compress-Archive -Path 'release/win-unpacked/*' -DestinationPath 'release/PharmaDesk-win-x64.zip' -CompressionLevel Optimal
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmadesk-windows
+          path: |
+            src/release/*.exe
+            src/release/*.zip
+            src/release/selfcheck.json
+          if-no-files-found: error
