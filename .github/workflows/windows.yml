@@ -2,18 +2,16 @@ name: windows
 
 # Builds the private PharmaDesk repo on a Windows runner, proves the packaged
 # app runs, proves the NSIS installer installs, walks every screen of the
-# installed copy and fails on any console error, then publishes the installer.
+# installed copy and fails on any console error, then publishes the installer
+# to the PRIVATE repo so the binary is never public.
 # This repo is public only so Actions minutes are free; it holds no product
 # source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT with
-# Contents: read on Omarmohammed05/pharmadesk).
+# Contents: read and write on Omarmohammed05/pharmadesk).
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
-permissions:
-  contents: write
 
 jobs:
   windows:
@@ -123,18 +121,16 @@ jobs:
             src/release/electron-smoke.png
           if-no-files-found: error
 
-      - name: Publish the installer as a release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: PharmaDesk 0.1.0 build ${{ github.run_number }}
-          body: |
-            Windows installer for PharmaDesk 0.1.0, built from the private pharmadesk repo.
-            Unsigned: Windows SmartScreen will warn on first run.
-            Built on windows-latest. Packaged selfcheck passed, installed copy selfcheck passed,
-            and the installed copy walked every screen with no console errors (smoke.json attached).
-          files: |
-            src/release/PharmaDesk-Setup-*.exe
-            src/release/*.blockmap
-            src/release/selfcheck-*.json
-            src/release/smoke.json
+      - name: Publish the installer to the private repo
+        shell: pwsh
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
+        run: |
+          $tag = "build-${{ github.run_number }}"
+          $notes = @"
+          Windows installer for PharmaDesk 0.1.0, built on windows-latest.
+          Unsigned: Windows SmartScreen will warn on first run.
+          Packaged selfcheck passed, installed copy selfcheck passed, and the installed copy walked every screen with no console errors. smoke.json is attached.
+          "@
+          gh release create $tag --repo Omarmohammed05/pharmadesk --title "PharmaDesk 0.1.0 $tag" --notes $notes release/PharmaDesk-Setup-0.1.0-x64.exe release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
