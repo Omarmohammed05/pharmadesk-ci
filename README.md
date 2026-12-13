@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 155507
+PharmaDesk CI trigger 161235
 
-Private source: Omarmohammed05/pharmadesk @ 3adb3e2 (catalogue screen, detail dialog, import preview, sample-data badge).
+Private source: Omarmohammed05/pharmadesk @ ad36cf3 (real Egyptian catalogue import, prices, test 14).
