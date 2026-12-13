@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 183443
+PharmaDesk CI trigger 184132
 
-Private source: Omarmohammed05/pharmadesk @ 4fd4239 (shift summary dialog, receipt uses pharmacy profile).
+Private source: Omarmohammed05/pharmadesk @ cf62822 (drawer totals exclude change).
