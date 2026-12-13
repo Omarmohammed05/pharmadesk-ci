@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 215307
+PharmaDesk CI trigger 215520
 
-Private source: Omarmohammed05/pharmadesk @ 1843ba7 (installed-build proof for the shared barcode chooser).
+Private source: Omarmohammed05/pharmadesk @ 0911429 (admin dashboard on a phone).
