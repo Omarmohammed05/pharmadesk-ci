@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 222845
+PharmaDesk CI trigger 230006
 
-Private source: Omarmohammed05/pharmadesk @ 22b418e (two-process network harness).
+Private source: Omarmohammed05/pharmadesk @ 39cb017 (phase 7 customers and credit).
