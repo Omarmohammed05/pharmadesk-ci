@@ -1,14 +1,19 @@
 name: windows
 
-# Builds the private PharmaDesk repo on a Windows runner and uploads the
-# packaged app. This repo is public only so Actions minutes are free; it holds
-# no product source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT
-# with Contents: read on Omarmohammed05/pharmadesk).
+# Builds the private PharmaDesk repo on a Windows runner, proves the packaged
+# app runs there, proves the NSIS installer installs and the installed copy
+# runs, then publishes the installer as a release.
+# This repo is public only so Actions minutes are free; it holds no product
+# source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT with
+# Contents: read on Omarmohammed05/pharmadesk).
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   windows:
@@ -43,7 +48,7 @@ jobs:
         working-directory: src
         run: npm run dist:win
 
-      - name: Packaged selfcheck on Windows
+      - name: Selfcheck the unpacked build
         shell: pwsh
         working-directory: src
         run: |
@@ -54,9 +59,29 @@ jobs:
           if (-not (Test-Path $sc)) { throw 'selfcheck.json was not written' }
           $r = Get-Content $sc -Raw | ConvertFrom-Json
           Write-Host "selfcheck: $($r | ConvertTo-Json -Compress)"
-          $r | ConvertTo-Json | Out-File -Encoding utf8 release/selfcheck.json
+          $r | ConvertTo-Json | Out-File -Encoding utf8 release/selfcheck-unpacked.json
           if (-not $r.argon2id) { throw 'Argon2id failed inside the packaged Windows build' }
           if (-not $r.integrity) { throw 'Database integrity check failed inside the packaged Windows build' }
+
+      - name: Install the setup silently and selfcheck the installed copy
+        shell: pwsh
+        working-directory: src
+        run: |
+          $setup = Resolve-Path 'release/PharmaDesk-Setup-0.1.0-x64.exe'
+          Write-Host "installing $($setup.Path)"
+          Start-Process -FilePath $setup.Path -ArgumentList '/S' -Wait
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
+          if (-not (Test-Path $app)) { throw "installed executable not found at $app" }
+          $sc = Join-Path $env:APPDATA 'PharmaDesk\selfcheck.json'
+          if (Test-Path $sc) { Remove-Item $sc }
+          Start-Process -FilePath $app -ArgumentList '--selfcheck' -Wait
+          Start-Sleep -Seconds 8
+          if (-not (Test-Path $sc)) { throw 'the installed copy did not write selfcheck.json' }
+          $r = Get-Content $sc -Raw | ConvertFrom-Json
+          Write-Host "installed selfcheck: $($r | ConvertTo-Json -Compress)"
+          $r | ConvertTo-Json | Out-File -Encoding utf8 release/selfcheck-installed.json
+          if (-not $r.argon2id) { throw 'Argon2id failed in the installed copy' }
+          if (-not $r.integrity) { throw 'Database integrity check failed in the installed copy' }
 
       - name: Zip the unpacked build
         shell: pwsh
@@ -69,5 +94,19 @@ jobs:
           path: |
             src/release/*.exe
             src/release/*.zip
-            src/release/selfcheck.json
+            src/release/selfcheck-*.json
           if-no-files-found: error
+
+      - name: Publish the installer as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: PharmaDesk 0.1.0 build ${{ github.run_number }}
+          body: |
+            Windows installer for PharmaDesk 0.1.0, built from the private pharmadesk repo.
+            Unsigned: Windows SmartScreen will warn on first run.
+            Built on windows-latest, packaged selfcheck passed, installed copy selfcheck passed.
+          files: |
+            src/release/PharmaDesk-Setup-*.exe
+            src/release/*.blockmap
+            src/release/selfcheck-*.json
