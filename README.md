@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 012711
+PharmaDesk CI trigger 013335
 
-Private source: Omarmohammed05/pharmadesk @ 4e897ca (restore verified by a fresh process).
+Private source: Omarmohammed05/pharmadesk @ 6371b1d (retry diagnostics).
