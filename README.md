@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 005426
+PharmaDesk CI trigger 010528
 
-Private source: Omarmohammed05/pharmadesk @ 2c9a744 (backups panel).
+Private source: Omarmohammed05/pharmadesk @ 3ea8664 (restore, backup folder resolution).
