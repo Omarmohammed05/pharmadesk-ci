@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 001803
+PharmaDesk CI trigger 002249
 
-Private source: Omarmohammed05/pharmadesk @ 19e8eea (phase 8 pixels).
+Private source: Omarmohammed05/pharmadesk @ 9cafdec (practice window check).
