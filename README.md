@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 015456
+PharmaDesk CI trigger 015554
 
-Private source: Omarmohammed05/pharmadesk @ bcb65e8 (restore button pressed by the walk).
+Private source: Omarmohammed05/pharmadesk @ cb590c1 (manual tests, catalogue plural).
