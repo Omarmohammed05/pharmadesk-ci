@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 012338
+PharmaDesk CI trigger 012711
 
-Private source: Omarmohammed05/pharmadesk @ d6744d6 (retry idempotency ordering).
+Private source: Omarmohammed05/pharmadesk @ 4e897ca (restore verified by a fresh process).
