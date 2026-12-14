@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 010833
+PharmaDesk CI trigger 010927
 
-Private source: Omarmohammed05/pharmadesk @ 37e91b2 (windows file-lock fix in acceptance test).
+Private source: Omarmohammed05/pharmadesk @ 6d64666 (restore and relaunch walk).
