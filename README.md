@@ -1,3 +1,5 @@
-PharmaDesk CI trigger 015732
+# pharmadesk-ci
 
-Private source: Omarmohammed05/pharmadesk @ c28fcaf (oversized import timed).
+Build trigger for the private PharmaDesk source. Nothing here but the workflow.
+
+Trigger: 2026-12-14T02:11:17Z
