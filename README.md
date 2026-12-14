@@ -1,5 +1,3 @@
-# pharmadesk-ci
+# PharmaDesk CI
 
-Build trigger.
-
-Trigger: 2026-12-14T16:57:36Z
+Build trigger: 2026-12-14T17:04:44Z
