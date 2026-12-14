@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 002447
+PharmaDesk CI trigger 002546
 
-Private source: Omarmohammed05/pharmadesk @ 782d11b (acceptance doc).
+Private source: Omarmohammed05/pharmadesk @ 27b571d (backup tamper cases).
