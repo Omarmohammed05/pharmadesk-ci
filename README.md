@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 004752
+PharmaDesk CI trigger 005027
 
-Private source: Omarmohammed05/pharmadesk @ d301f97 (dialog scrim, close control, blind-close modal).
+Private source: Omarmohammed05/pharmadesk @ a0fd77a (close-flow label, smoke-screens.zip).
