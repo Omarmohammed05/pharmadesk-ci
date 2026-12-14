@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 235851
+PharmaDesk CI trigger 001803
 
-Private source: Omarmohammed05/pharmadesk @ 4f9312b (walker controlled-code fix).
+Private source: Omarmohammed05/pharmadesk @ 19e8eea (phase 8 pixels).
