@@ -106,9 +106,13 @@ jobs:
         shell: pwsh
         working-directory: src
         run: |
-          $setup = Resolve-Path 'release/PharmaDesk-Setup-0.1.0-x64.exe'
-          Write-Host "installing $($setup.Path)"
-          Start-Process -FilePath $setup.Path -ArgumentList '/S' -Wait
+          # The version lives in package.json, so find whatever installer the
+          # packaging step produced instead of naming one version here.
+          $setup = Get-ChildItem 'release/PharmaDesk-Setup-*-x64.exe' |
+            Where-Object { $_.Name -notlike '*__uninstaller*' } | Select-Object -First 1
+          if (-not $setup) { throw 'the packaging step left no installer in release/' }
+          Write-Host "installing $($setup.FullName)"
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
           $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
           if (-not (Test-Path $app)) { throw "installed executable not found at $app" }
           $sc = Join-Path $env:APPDATA 'PharmaDesk\selfcheck.json'
@@ -195,12 +199,16 @@ jobs:
           GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
         run: |
           $tag = "build-${{ github.run_number }}"
+          $setup = Get-ChildItem 'release/PharmaDesk-Setup-*-x64.exe' |
+            Where-Object { $_.Name -notlike '*__uninstaller*' } | Select-Object -First 1
+          if (-not $setup) { throw 'the packaging step left no installer in release/' }
+          $version = ($setup.BaseName -replace '^PharmaDesk-Setup-', '' -replace '-x64$', '')
           $notes = @"
-          Windows installer for PharmaDesk 0.1.0, built on windows-latest.
+          Windows installer for PharmaDesk $version, built on windows-latest.
           Unsigned: Windows SmartScreen will warn on first run.
           Test build, not for sale. Unpackaged smoke walked every screen with no console errors and the two-instance LAN harness passed; packaged selfcheck and installed copy selfcheck passed. smoke.json is attached.
           "@
-          gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk 0.1.0 $tag" --notes $notes release/PharmaDesk-Setup-0.1.0-x64.exe release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
+          gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk $version $tag" --notes $notes $setup.FullName release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
 
   macos:
     runs-on: macos-latest
