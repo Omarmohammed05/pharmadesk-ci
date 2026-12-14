@@ -36,7 +36,11 @@ jobs:
 
       - name: Install
         working-directory: src
-        run: npm ci
+        run: |
+          npm ci
+          node node_modules/electron/install.js
+          if (-not (Test-Path 'node_modules/electron/dist/electron.exe')) { throw 'electron.exe was not installed' }
+        shell: pwsh
 
       - name: Verify
         working-directory: src
