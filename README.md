@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 014525
+PharmaDesk CI trigger 015456
 
-Private source: Omarmohammed05/pharmadesk @ 874c7a7 (safety copy marker).
+Private source: Omarmohammed05/pharmadesk @ bcb65e8 (restore button pressed by the walk).
