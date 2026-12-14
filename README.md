@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 010927
+PharmaDesk CI trigger 011804
 
-Private source: Omarmohammed05/pharmadesk @ 6d64666 (restore and relaunch walk).
+Private source: Omarmohammed05/pharmadesk @ 2ca5679 (blind-close check fix).
