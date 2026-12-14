@@ -122,6 +122,49 @@ jobs:
           if (-not $r.argon2id) { throw 'Argon2id failed in the installed copy' }
           if (-not $r.integrity) { throw 'Database integrity check failed in the installed copy' }
 
+      - name: Prove the installed build ignores PD_SMOKE_DIR
+        shell: pwsh
+        working-directory: src
+        run: |
+          # The smoke path mints a throwaway licence authority and writes
+          # smoke.json into PD_SMOKE_DIR. It is gated on !app.isPackaged, so a
+          # customer who sets that variable must get nothing at all. This runs
+          # the installed copy: the artifact a customer actually has.
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
+          if (-not (Test-Path $app)) { throw "installed executable not found at $app" }
+          $forged = Join-Path $env:RUNNER_TEMP 'forged-smoke'
+          New-Item -ItemType Directory -Force -Path $forged | Out-Null
+          $env:PD_SMOKE_DIR = $forged
+          Start-Process -FilePath $app -ArgumentList '--selfcheck' -Wait
+          Start-Sleep -Seconds 8
+          if (Test-Path (Join-Path $forged 'smoke.json')) { throw 'the packaged build honoured PD_SMOKE_DIR and wrote smoke.json' }
+          if ((Get-ChildItem $forged -Force | Measure-Object).Count -ne 0) { throw 'the packaged build wrote into PD_SMOKE_DIR' }
+          Write-Host 'installed build ignored PD_SMOKE_DIR: nothing written, no smoke licence minted'
+
+      - name: Capture the installed build's screens
+        shell: pwsh
+        working-directory: src
+        run: |
+          # Screenshots from the packaged app, not the dev renderer: the dev
+          # build carries a development chip that a customer never sees. The
+          # capture runs in the practice profile, which is why the manifest
+          # records a watermark; it mints no licence.
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
+          $shots = Join-Path $env:RUNNER_TEMP 'capture'
+          New-Item -ItemType Directory -Force -Path $shots | Out-Null
+          $env:PD_PRACTICE = '1'
+          $env:PD_DATA_DIR = Join-Path $env:RUNNER_TEMP 'capture-data'
+          Start-Process -FilePath $app -ArgumentList "--capture=$shots" -Wait
+          Start-Sleep -Seconds 4
+          $manifest = Join-Path $shots 'capture.json'
+          if (-not (Test-Path $manifest)) { throw 'the installed build wrote no capture.json' }
+          $report = Get-Content $manifest -Raw | ConvertFrom-Json
+          if ($report.screens.Count -lt 8) { throw "only $($report.screens.Count) screens were captured" }
+          if (-not $report.watermark) { throw 'the capture did not run in the practice profile' }
+          Write-Host "captured $($report.screens.Count) screens from the installed build"
+          Copy-Item $manifest release/
+          Copy-Item (Join-Path $shots '*.png') release/
+
       - name: Zip the unpacked build
         shell: pwsh
         working-directory: src
@@ -141,6 +184,8 @@ jobs:
             src/release/selfcheck-*.json
             src/release/smoke.json
             src/release/electron-smoke.png
+            src/release/capture.json
+            src/release/[0-9][0-9]-*.png
           if-no-files-found: error
 
       - name: Publish the installer to the private repo
@@ -156,3 +201,70 @@ jobs:
           Test build, not for sale. Unpackaged smoke walked every screen with no console errors and the two-instance LAN harness passed; packaged selfcheck and installed copy selfcheck passed. smoke.json is attached.
           "@
           gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk 0.1.0 $tag" --notes $notes release/PharmaDesk-Setup-0.1.0-x64.exe release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out private PharmaDesk source
+        uses: actions/checkout@v4
+        with:
+          repository: Omarmohammed05/pharmadesk
+          token: ${{ secrets.PHARMADESK_TOKEN }}
+          path: src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+
+      - name: Install
+        working-directory: src
+        run: |
+          npm ci
+          node node_modules/electron/install.js
+          test -d node_modules/electron/dist/Electron.app || (echo "electron was not installed" && exit 1)
+
+      - name: Verify
+        working-directory: src
+        run: |
+          npm run i18n:check
+          npm run typecheck
+          npm test
+
+      - name: Build and package for macOS (arm64)
+        working-directory: src
+        run: npm run build && npx electron-builder --mac --arm64 --publish never
+
+      - name: Prove the packaged app starts and opens its database
+        working-directory: src
+        run: |
+          # The dmg is unsigned, so nothing here goes through Gatekeeper: this
+          # runs the .app the dmg was built from, which is the same binary.
+          APP=$(ls -d release/mac-arm64/PharmaDesk.app)
+          DATA="$RUNNER_TEMP/mac-data"
+          mkdir -p "$DATA"
+          PD_DATA_DIR="$DATA" "$APP/Contents/MacOS/PharmaDesk" --selfcheck || true
+          sleep 8
+          SC="$DATA/selfcheck.json"
+          if [ ! -f "$SC" ]; then echo "the packaged Mac app wrote no selfcheck.json"; exit 1; fi
+          cat "$SC"
+          python3 - "$SC" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          assert r["argon2id"], "Argon2id failed inside the packaged Mac build"
+          assert r["integrity"], "Database integrity check failed inside the packaged Mac build"
+          assert r["platform"] == "darwin", f"not a Mac build: {r['platform']}"
+          print("macOS packaged selfcheck ok:", r["arch"], r["electron"])
+          PY
+
+      - name: Collect the dmg
+        working-directory: src
+        run: ls -l release/*.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmadesk-macos
+          path: src/release/*.dmg
+          if-no-files-found: error
