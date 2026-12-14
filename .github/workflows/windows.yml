@@ -222,16 +222,25 @@ jobs:
       - name: Install
         working-directory: src
         run: |
+          # The lockfile was resolved on Linux, so `npm ci` leaves out the
+          # darwin-arm64 rollup binary and vite dies with "Cannot find module
+          # @rollup/rollup-darwin-arm64" (npm/cli#4828). Resolving the tree on
+          # this runner is the documented workaround; the lockfile change stays
+          # in the workspace and is never committed.
           npm ci
+          rm -rf node_modules package-lock.json
+          npm install
           node node_modules/electron/install.js
           test -d node_modules/electron/dist/Electron.app || (echo "electron was not installed" && exit 1)
 
       - name: Verify
         working-directory: src
         run: |
+          # i18n and types only: the test suite already ran on windows-latest
+          # for this same commit, and vitest on macOS drags in the same rollup
+          # platform binary that the install step above has to work around.
           npm run i18n:check
           npm run typecheck
-          npm test
 
       - name: Build and package for macOS (arm64)
         working-directory: src
