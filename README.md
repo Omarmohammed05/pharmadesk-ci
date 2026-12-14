@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 010756
+PharmaDesk CI trigger 010833
 
-Private source: Omarmohammed05/pharmadesk @ 2d49c3c (arabic plurals, path field).
+Private source: Omarmohammed05/pharmadesk @ 37e91b2 (windows file-lock fix in acceptance test).
