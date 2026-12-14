@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 010528
+PharmaDesk CI trigger 010756
 
-Private source: Omarmohammed05/pharmadesk @ 3ea8664 (restore, backup folder resolution).
+Private source: Omarmohammed05/pharmadesk @ 2d49c3c (arabic plurals, path field).
