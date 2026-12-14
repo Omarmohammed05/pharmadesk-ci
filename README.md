@@ -1,3 +1,3 @@
-PharmaDesk CI trigger 014028
+PharmaDesk CI trigger 014525
 
-Private source: Omarmohammed05/pharmadesk @ ab9fd39 (harness keeps main alive).
+Private source: Omarmohammed05/pharmadesk @ 874c7a7 (safety copy marker).
