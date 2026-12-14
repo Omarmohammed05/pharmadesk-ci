@@ -1,9 +1,12 @@
 name: windows
 
-# Builds the private PharmaDesk repo on a Windows runner, proves the packaged
-# app runs, proves the NSIS installer installs, walks every screen of the
-# installed copy and fails on any console error, then publishes the installer
-# to the PRIVATE repo so the binary is never public.
+# Builds the private PharmaDesk repo on a Windows runner, walks every screen
+# of the built-but-unpackaged app and fails on any console error, proves the
+# packaged app runs and the NSIS installer installs, then publishes the
+# installer as a prerelease to the PRIVATE repo so the binary is never public.
+# The smoke walker and LAN harness run unpackaged on purpose: the packaged
+# customer binary ignores PD_SMOKE_DIR and harness arguments entirely, so it
+# cannot mint its own licence.
 # This repo is public only so Actions minutes are free; it holds no product
 # source. Requires the PHARMADESK_TOKEN secret (fine-grained PAT with
 # Contents: read and write on Omarmohammed05/pharmadesk).
@@ -41,6 +44,40 @@ jobs:
           npm run i18n:check
           npm run typecheck
           npm test
+
+      - name: Build (unpackaged, for smoke and LAN harness)
+        working-directory: src
+        run: npm run build
+
+      - name: Walk every screen of the unpackaged build
+        shell: pwsh
+        working-directory: src
+        run: |
+          $electron = Resolve-Path 'node_modules/electron/dist/electron.exe'
+          $smokeDir = Join-Path $env:RUNNER_TEMP 'smoke'
+          $dataDir = Join-Path $env:RUNNER_TEMP 'smoke-data'
+          New-Item -ItemType Directory -Force -Path $smokeDir, $dataDir | Out-Null
+          $env:PD_DATA_DIR = $dataDir
+          $env:PD_SMOKE_DIR = $smokeDir
+          $proc = Start-Process -FilePath $electron -ArgumentList '.' -PassThru -Wait
+          Write-Host "smoke exit code: $($proc.ExitCode)"
+          $jsonPath = Join-Path $smokeDir 'smoke.json'
+          if (-not (Test-Path $jsonPath)) { throw 'smoke.json was not written' }
+          $smoke = Get-Content $jsonPath -Raw | ConvertFrom-Json
+          Write-Host "smoke: $($smoke | ConvertTo-Json -Compress -Depth 6)"
+          $outDir = Join-Path $env:RUNNER_TEMP 'smoke-out'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          Copy-Item $jsonPath (Join-Path $outDir 'smoke.json')
+          $shot = Join-Path $smokeDir 'electron-smoke.png'
+          if (Test-Path $shot) { Copy-Item $shot (Join-Path $outDir 'electron-smoke.png') }
+          if (-not $smoke.ok) { throw "functional smoke failed: $($smoke.failedStep)" }
+          if ($smoke.screens.Count -lt 8) { throw "only $($smoke.screens.Count) screens were opened" }
+          if ($smoke.consoleErrors.Count -gt 0) { throw "console errors during the walk: $($smoke.consoleErrors -join '; ')" }
+          Write-Host "walked $($smoke.screens.Count) screens with no console errors"
+
+      - name: Two-instance LAN harness (unpackaged)
+        working-directory: src
+        run: npm run test:lan:electron
 
       - name: Build and package for Windows
         working-directory: src
@@ -81,34 +118,15 @@ jobs:
           if (-not $r.argon2id) { throw 'Argon2id failed in the installed copy' }
           if (-not $r.integrity) { throw 'Database integrity check failed in the installed copy' }
 
-      - name: Walk every screen of the installed copy
-        shell: pwsh
-        working-directory: src
-        run: |
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\PharmaDesk\PharmaDesk.exe'
-          $smokeDir = Join-Path $env:RUNNER_TEMP 'smoke'
-          $dataDir = Join-Path $env:RUNNER_TEMP 'smoke-data'
-          New-Item -ItemType Directory -Force -Path $smokeDir, $dataDir | Out-Null
-          $env:PD_DATA_DIR = $dataDir
-          $env:PD_SMOKE_DIR = $smokeDir
-          $proc = Start-Process -FilePath $app -PassThru -Wait
-          Write-Host "smoke exit code: $($proc.ExitCode)"
-          $jsonPath = Join-Path $smokeDir 'smoke.json'
-          if (-not (Test-Path $jsonPath)) { throw 'smoke.json was not written' }
-          $smoke = Get-Content $jsonPath -Raw | ConvertFrom-Json
-          Write-Host "smoke: $($smoke | ConvertTo-Json -Compress -Depth 6)"
-          Copy-Item $jsonPath release/smoke.json
-          $shot = Join-Path $smokeDir 'electron-smoke.png'
-          if (Test-Path $shot) { Copy-Item $shot release/electron-smoke.png }
-          if (-not $smoke.ok) { throw "functional smoke failed: $($smoke.failedStep)" }
-          if ($smoke.screens.Count -lt 8) { throw "only $($smoke.screens.Count) screens were opened" }
-          if ($smoke.consoleErrors.Count -gt 0) { throw "console errors during the walk: $($smoke.consoleErrors -join '; ')" }
-          Write-Host "walked $($smoke.screens.Count) screens with no console errors"
-
       - name: Zip the unpacked build
         shell: pwsh
         working-directory: src
         run: Compress-Archive -Path 'release/win-unpacked/*' -DestinationPath 'release/PharmaDesk-win-x64.zip' -CompressionLevel Optimal
+
+      - name: Collect smoke output beside the installer
+        shell: pwsh
+        working-directory: src
+        run: Copy-Item (Join-Path $env:RUNNER_TEMP 'smoke-out/*') release/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -131,6 +149,6 @@ jobs:
           $notes = @"
           Windows installer for PharmaDesk 0.1.0, built on windows-latest.
           Unsigned: Windows SmartScreen will warn on first run.
-          Packaged selfcheck passed, installed copy selfcheck passed, and the installed copy walked every screen with no console errors. smoke.json is attached.
+          Test build, not for sale. Unpackaged smoke walked every screen with no console errors and the two-instance LAN harness passed; packaged selfcheck and installed copy selfcheck passed. smoke.json is attached.
           "@
-          gh release create $tag --repo Omarmohammed05/pharmadesk --title "PharmaDesk 0.1.0 $tag" --notes $notes release/PharmaDesk-Setup-0.1.0-x64.exe release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
+          gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk 0.1.0 $tag" --notes $notes release/PharmaDesk-Setup-0.1.0-x64.exe release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
