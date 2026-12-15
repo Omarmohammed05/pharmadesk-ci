@@ -1,1 +1,1 @@
-PharmaDesk CI retry 2026-12-14T19:57:21.794800Z
+trigger 1.2.0 build 2026-12-15T06:00:24Z
