@@ -210,6 +210,26 @@ jobs:
           "@
           gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk $version $tag" --notes $notes $setup.FullName release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
 
+      - name: Attach the installer to the release the download page links to
+        shell: pwsh
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
+        run: |
+          # Additive: the prerelease above stays where it is. This puts the same
+          # installer under the tag the page's download button points at, which
+          # is the public ci repo, with the name the button expects.
+          $setup = Get-ChildItem 'release/PharmaDesk-Setup-*-x64.exe' |
+            Where-Object { $_.Name -notlike '*__uninstaller*' } | Select-Object -First 1
+          if (-not $setup) { throw 'no installer to attach' }
+          $version = ($setup.BaseName -replace '^PharmaDesk-Setup-', '' -replace '-x64$', '')
+          Write-Host "version=$version file=$($setup.FullName)"
+          gh release view $version --repo Omarmohammed05/pharmadesk-ci *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $version --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
+          }
+          gh release upload $version $setup.FullName --repo Omarmohammed05/pharmadesk-ci --clobber
+
   macos:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -252,7 +272,9 @@ jobs:
 
       - name: Build and package for macOS (arm64)
         working-directory: src
-        run: npm run build && npx electron-builder --mac --arm64 --publish never
+        # Both arches, unsigned like 1.2.4: the Intel dmg is the one the page
+        # links to as PharmaDesk-<version>.dmg, the arm one carries -arm64.
+        run: npm run build && npx electron-builder --mac --arm64 --x64 --publish never
 
       - name: Prove the packaged app starts and opens its database
         working-directory: src
@@ -285,3 +307,20 @@ jobs:
           name: pharmadesk-macos
           path: src/release/*.dmg
           if-no-files-found: error
+
+      - name: Attach both dmgs to the release the download page links to
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
+        run: |
+          set -e
+          dmg_arm=$(ls release/*-arm64.dmg | head -1)
+          dmg_intel=$(ls release/*.dmg | grep -v -- '-arm64.dmg' | head -1)
+          if [ -z "$dmg_arm" ] || [ -z "$dmg_intel" ]; then echo "a dmg is missing: arm=$dmg_arm intel=$dmg_intel"; exit 1; fi
+          version=$(basename "$dmg_arm" | sed -E 's/^PharmaDesk-([0-9.]+)-arm64\.dmg$/\1/')
+          echo "version=$version"
+          echo "arm=$dmg_arm"
+          echo "intel=$dmg_intel"
+          gh release view "$version" --repo Omarmohammed05/pharmadesk-ci >/dev/null 2>&1 || \
+            gh release create "$version" --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
+          gh release upload "$version" "$dmg_arm" "$dmg_intel" --repo Omarmohammed05/pharmadesk-ci --clobber
