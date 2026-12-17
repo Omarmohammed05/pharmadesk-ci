@@ -60,6 +60,14 @@ jobs:
         # installer behind, with no half file and nothing installed.
         run: node scripts/update-press.mjs
 
+      - name: Press the same update against the real release list
+        working-directory: src
+        # Nothing faked this time: the app reads the public release list with no
+        # account and no token, finds 1.2.6 newer than the 1.2.5 it claims to be,
+        # and downloads the actual installer over the network, checking the
+        # published sha256 before it is allowed to call the file ready.
+        run: node scripts/update-press.mjs --real
+
       - name: Walk every screen of the unpackaged build
         shell: pwsh
         working-directory: src
@@ -294,6 +302,12 @@ jobs:
       - name: Press the update check and download
         working-directory: src
         run: node scripts/update-press.mjs
+
+      - name: Press the same update against the real release list
+        working-directory: src
+        # The dmg this Mac would really be offered, fetched from the public
+        # release and checked against its published sha256.
+        run: node scripts/update-press.mjs --real
 
       - name: Prove the packaged app starts and opens its database
         working-directory: src
