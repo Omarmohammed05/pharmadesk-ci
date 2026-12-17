@@ -62,11 +62,23 @@ jobs:
 
       - name: Press the same update against the real release list
         working-directory: src
+        shell: pwsh
         # Nothing faked this time: the app reads the public release list with no
         # account and no token, finds 1.2.6 newer than the 1.2.5 it claims to be,
         # and downloads the actual installer over the network, checking the
         # published sha256 before it is allowed to call the file ready.
-        run: node scripts/update-press.mjs --real
+        # A 403 here is GitHub's unauthenticated rate limit on a shared runner IP,
+        # not a broken updater, so the press is tried again before it is called a
+        # failure. A pharmacy's own connection makes one request every six hours.
+        run: |
+          for ($i = 1; $i -le 4; $i++) {
+            node scripts/update-press.mjs --real
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            $wait = 30 * $i
+            Write-Host "attempt $i failed; waiting $wait s before trying again"
+            Start-Sleep -Seconds $wait
+          }
+          exit 1
 
       - name: Walk every screen of the unpackaged build
         shell: pwsh
@@ -307,7 +319,16 @@ jobs:
         working-directory: src
         # The dmg this Mac would really be offered, fetched from the public
         # release and checked against its published sha256.
-        run: node scripts/update-press.mjs --real
+        # A 403 is GitHub's unauthenticated rate limit on a shared runner IP, not a
+        # broken updater, so the press is tried again before it is called a failure.
+        run: |
+          for attempt in 1 2 3 4; do
+            if node scripts/update-press.mjs --real; then exit 0; fi
+            wait=$((30 * attempt))
+            echo "attempt $attempt failed; waiting ${wait}s before trying again"
+            sleep "$wait"
+          done
+          exit 1
 
       - name: Prove the packaged app starts and opens its database
         working-directory: src
