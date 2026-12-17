@@ -28,6 +28,13 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
+    env:
+      # The ref this build actually checked out. A dispatch names it in
+      # client_payload; a push to this repo names nothing, so it builds the
+      # product's main but may not publish. github.ref cannot answer this: this
+      # workflow always runs on this repo's own main, which is why a branch build
+      # used to satisfy `github.ref == 'refs/heads/main'` and publish branch code.
+      PD_BUILT_REF: ${{ github.event.client_payload.ref || github.event.inputs.ref || 'none' }}
     steps:
       - name: Check out private PharmaDesk source
         uses: actions/checkout@v4
@@ -231,12 +238,17 @@ jobs:
 
       - name: Publish the installer to the private repo
         # A branch build proves itself and stops; only main publishes.
-        if: github.ref == 'refs/heads/main'
+        if: env.PD_BUILT_REF == 'refs/heads/main' || env.PD_BUILT_REF == 'main'
         shell: pwsh
         working-directory: src
         env:
           GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
         run: |
+          # Belt and braces: if this step is ever reached on a ref that is not main,
+          # it fails loudly instead of publishing anything.
+          if ('${{ env.PD_BUILT_REF }}' -notin @('main', 'refs/heads/main')) {
+            throw "refusing to publish: this build checked out '${{ env.PD_BUILT_REF }}', and only main publishes"
+          }
           $tag = "build-${{ github.run_number }}"
           $setup = Get-ChildItem 'release/PharmaDesk-Setup-*-x64.exe' |
             Where-Object { $_.Name -notlike '*__uninstaller*' } | Select-Object -First 1
@@ -273,12 +285,17 @@ jobs:
           Get-Content 'release/update-win.json'
 
       - name: Attach the installer to the release the download page links to
-        if: github.ref == 'refs/heads/main'
+        if: env.PD_BUILT_REF == 'refs/heads/main' || env.PD_BUILT_REF == 'main'
         shell: pwsh
         working-directory: src
         env:
           GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
         run: |
+          # Belt and braces: if this step is ever reached on a ref that is not main,
+          # it fails loudly instead of publishing anything.
+          if ('${{ env.PD_BUILT_REF }}' -notin @('main', 'refs/heads/main')) {
+            throw "refusing to publish: this build checked out '${{ env.PD_BUILT_REF }}', and only main publishes"
+          }
           # Additive: the prerelease above stays where it is. This puts the same
           # installer under the tag the page's download button points at, which
           # is the public ci repo, with the name the button expects.
@@ -307,6 +324,13 @@ jobs:
   macos:
     runs-on: macos-latest
     timeout-minutes: 45
+    env:
+      # The ref this build actually checked out. A dispatch names it in
+      # client_payload; a push to this repo names nothing, so it builds the
+      # product's main but may not publish. github.ref cannot answer this: this
+      # workflow always runs on this repo's own main, which is why a branch build
+      # used to satisfy `github.ref == 'refs/heads/main'` and publish branch code.
+      PD_BUILT_REF: ${{ github.event.client_payload.ref || github.event.inputs.ref || 'none' }}
     steps:
       - name: Check out private PharmaDesk source
         uses: actions/checkout@v4
@@ -434,11 +458,17 @@ jobs:
           PY
 
       - name: Attach both dmgs to the release the download page links to
-        if: github.ref == 'refs/heads/main'
+        if: env.PD_BUILT_REF == 'refs/heads/main' || env.PD_BUILT_REF == 'main'
         working-directory: src
         env:
           GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
         run: |
+          # Belt and braces: if this step is ever reached on a ref that is not main,
+          # it fails loudly instead of publishing anything.
+          case "${{ env.PD_BUILT_REF }}" in
+            main|refs/heads/main) ;;
+            *) echo "refusing to publish: this build checked out '${{ env.PD_BUILT_REF }}', and only main publishes"; exit 1 ;;
+          esac
           set -e
           dmg_arm=$(ls release/*-arm64.dmg | head -1)
           dmg_intel=$(ls release/*.dmg | grep -v -- '-arm64.dmg' | head -1)
