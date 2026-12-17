@@ -18,6 +18,9 @@ on:
         description: 'Branch or tag of the private PharmaDesk repo to build'
         required: false
         default: main
+  # A branch build without touching main: the payload names the ref to build.
+  repository_dispatch:
+    types: [branch-build]
   push:
     branches: [main]
 
@@ -32,7 +35,7 @@ jobs:
           repository: Omarmohammed05/pharmadesk
           token: ${{ secrets.PHARMADESK_TOKEN }}
           # A dispatch may name a branch; a push builds main.
-          ref: ${{ github.event.inputs.ref || 'main' }}
+          ref: ${{ github.event.client_payload.ref || github.event.inputs.ref || 'main' }}
           path: src
 
       - uses: actions/setup-node@v4
@@ -311,7 +314,7 @@ jobs:
           repository: Omarmohammed05/pharmadesk
           token: ${{ secrets.PHARMADESK_TOKEN }}
           # A dispatch may name a branch; a push builds main.
-          ref: ${{ github.event.inputs.ref || 'main' }}
+          ref: ${{ github.event.client_payload.ref || github.event.inputs.ref || 'main' }}
           path: src
 
       - uses: actions/setup-node@v4
