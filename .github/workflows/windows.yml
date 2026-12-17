@@ -53,6 +53,13 @@ jobs:
         working-directory: src
         run: npm run build
 
+      - name: Press the update check and download
+        working-directory: src
+        # The real app, pointed at a feed on localhost: it must find a newer
+        # release, download it in the background, verify the hash and leave a whole
+        # installer behind, with no half file and nothing installed.
+        run: node scripts/update-press.mjs
+
       - name: Walk every screen of the unpackaged build
         shell: pwsh
         working-directory: src
@@ -275,6 +282,10 @@ jobs:
         # Both arches, unsigned like 1.2.4: the Intel dmg is the one the page
         # links to as PharmaDesk-<version>.dmg, the arm one carries -arm64.
         run: npm run build && npx electron-builder --mac --arm64 --x64 --publish never
+
+      - name: Press the update check and download
+        working-directory: src
+        run: node scripts/update-press.mjs
 
       - name: Prove the packaged app starts and opens its database
         working-directory: src
