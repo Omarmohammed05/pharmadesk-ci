@@ -13,6 +13,11 @@ name: windows
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch or tag of the private PharmaDesk repo to build'
+        required: false
+        default: main
   push:
     branches: [main]
 
@@ -26,6 +31,8 @@ jobs:
         with:
           repository: Omarmohammed05/pharmadesk
           token: ${{ secrets.PHARMADESK_TOKEN }}
+          # A dispatch may name a branch; a push builds main.
+          ref: ${{ github.event.inputs.ref || 'main' }}
           path: src
 
       - uses: actions/setup-node@v4
@@ -220,6 +227,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the installer to the private repo
+        # A branch build proves itself and stops; only main publishes.
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         working-directory: src
         env:
@@ -261,6 +270,7 @@ jobs:
           Get-Content 'release/update-win.json'
 
       - name: Attach the installer to the release the download page links to
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         working-directory: src
         env:
@@ -300,6 +310,8 @@ jobs:
         with:
           repository: Omarmohammed05/pharmadesk
           token: ${{ secrets.PHARMADESK_TOKEN }}
+          # A dispatch may name a branch; a push builds main.
+          ref: ${{ github.event.inputs.ref || 'main' }}
           path: src
 
       - uses: actions/setup-node@v4
@@ -419,6 +431,7 @@ jobs:
           PY
 
       - name: Attach both dmgs to the release the download page links to
+        if: github.ref == 'refs/heads/main'
         working-directory: src
         env:
           GH_TOKEN: ${{ secrets.PHARMADESK_TOKEN }}
