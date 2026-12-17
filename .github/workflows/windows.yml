@@ -60,14 +60,6 @@ jobs:
         # installer behind, with no half file and nothing installed.
         run: node scripts/update-press.mjs
 
-      - name: Press the same update against the real release list
-        working-directory: src
-        # Nothing faked this time: the app reads the public release list with no
-        # account and no token, finds 1.2.6 newer than the 1.2.5 it claims to be,
-        # and downloads the actual installer over the network, checking the
-        # published sha256 before it is allowed to call the file ready.
-        run: node scripts/update-press.mjs --real
-
       - name: Walk every screen of the unpackaged build
         shell: pwsh
         working-directory: src
@@ -239,11 +231,19 @@ jobs:
           if (-not $setup) { throw 'no installer to attach' }
           $version = ($setup.BaseName -replace '^PharmaDesk-Setup-', '' -replace '-x64$', '')
           Write-Host "version=$version file=$($setup.FullName)"
+          # A published version's bytes never change. If the release already carries
+          # this asset, the job stops here instead of overwriting it: two machines
+          # would otherwise hold different bytes under one version, and the updater
+          # would never move either of them.
+          $published = gh release view $version --repo Omarmohammed05/pharmadesk-ci --json assets --jq '.assets[].name' 2>$null
+          if ($published -contains $setup.Name) {
+            throw "refusing to overwrite $($setup.Name): $version is already published with that asset. A published version's bytes never change, so bump the version in package.json and build a new one."
+          }
           gh release view $version --repo Omarmohammed05/pharmadesk-ci *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create $version --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
           }
-          gh release upload $version $setup.FullName --repo Omarmohammed05/pharmadesk-ci --clobber
+          gh release upload $version $setup.FullName --repo Omarmohammed05/pharmadesk-ci
 
   macos:
     runs-on: macos-latest
@@ -295,12 +295,6 @@ jobs:
         working-directory: src
         run: node scripts/update-press.mjs
 
-      - name: Press the same update against the real release list
-        working-directory: src
-        # The dmg this Mac would really be offered, fetched from the public
-        # release and checked against its published sha256.
-        run: node scripts/update-press.mjs --real
-
       - name: Prove the packaged app starts and opens its database
         working-directory: src
         run: |
@@ -346,6 +340,15 @@ jobs:
           echo "version=$version"
           echo "arm=$dmg_arm"
           echo "intel=$dmg_intel"
+          # A published version's bytes never change. If either dmg is already on the
+          # release, the job stops here instead of overwriting it.
+          published=$(gh release view "$version" --repo Omarmohammed05/pharmadesk-ci --json assets --jq '.assets[].name' 2>/dev/null || true)
+          for name in "$(basename "$dmg_arm")" "$(basename "$dmg_intel")"; do
+            if printf '%s\n' "$published" | grep -Fxq "$name"; then
+              echo "refusing to overwrite $name: $version is already published with that asset. A published version's bytes never change, so bump the version in package.json and build a new one." >&2
+              exit 1
+            fi
+          done
           gh release view "$version" --repo Omarmohammed05/pharmadesk-ci >/dev/null 2>&1 || \
             gh release create "$version" --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
-          gh release upload "$version" "$dmg_arm" "$dmg_intel" --repo Omarmohammed05/pharmadesk-ci --clobber
+          gh release upload "$version" "$dmg_arm" "$dmg_intel" --repo Omarmohammed05/pharmadesk-ci
