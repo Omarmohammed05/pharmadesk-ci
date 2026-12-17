@@ -237,6 +237,29 @@ jobs:
           "@
           gh release create $tag --repo Omarmohammed05/pharmadesk --prerelease --title "PharmaDesk $version $tag" --notes $notes $setup.FullName release/selfcheck-unpacked.json release/selfcheck-installed.json release/smoke.json
 
+      - name: Write the release's update pointer
+        shell: pwsh
+        working-directory: src
+        # The app reads this asset to find the release, so the check never spends
+        # GitHub's API budget: asset downloads have no rate limit and need no
+        # token, and a pharmacy behind a shared address still updates.
+        run: |
+          $setup = Get-ChildItem 'release/PharmaDesk-Setup-*-x64.exe' |
+            Where-Object { $_.Name -notlike '*__uninstaller*' } | Select-Object -First 1
+          if (-not $setup) { throw 'no installer to describe' }
+          $version = ($setup.BaseName -replace '^PharmaDesk-Setup-', '' -replace '-x64$', '')
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          $url = "https://github.com/Omarmohammed05/pharmadesk-ci/releases/download/$version/$($setup.Name)"
+          $doc = [ordered]@{
+            version = $version
+            notes = "Windows installer for PharmaDesk $version. Unsigned: SmartScreen warns on first run."
+            assets = [ordered]@{
+              'win-x64' = [ordered]@{ url = $url; sha256 = $hash; size = $setup.Length }
+            }
+          }
+          ($doc | ConvertTo-Json -Depth 6) | Set-Content -Path 'release/update-win.json' -Encoding utf8NoBOM
+          Get-Content 'release/update-win.json'
+
       - name: Attach the installer to the release the download page links to
         shell: pwsh
         working-directory: src
@@ -255,15 +278,18 @@ jobs:
           # this asset, the job stops here instead of overwriting it: two machines
           # would otherwise hold different bytes under one version, and the updater
           # would never move either of them.
+          $names = @($setup.Name, 'update-win.json')
           $published = gh release view $version --repo Omarmohammed05/pharmadesk-ci --json assets --jq '.assets[].name' 2>$null
-          if ($published -contains $setup.Name) {
-            throw "refusing to overwrite $($setup.Name): $version is already published with that asset. A published version's bytes never change, so bump the version in package.json and build a new one."
+          foreach ($name in $names) {
+            if ($published -contains $name) {
+              throw "refusing to overwrite ${name}: $version is already published with that asset. A published version's bytes never change, so bump the version in package.json and build a new one."
+            }
           }
           gh release view $version --repo Omarmohammed05/pharmadesk-ci *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create $version --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
           }
-          gh release upload $version $setup.FullName --repo Omarmohammed05/pharmadesk-ci
+          gh release upload $version $setup.FullName release/update-win.json --repo Omarmohammed05/pharmadesk-ci
 
   macos:
     runs-on: macos-latest
@@ -362,6 +388,36 @@ jobs:
           path: src/release/*.dmg
           if-no-files-found: error
 
+      - name: Write the release's update pointer
+        working-directory: src
+        # One small asset describing both dmgs, so the Mac app finds its release
+        # without an API call. See the Windows job for why.
+        run: |
+          set -e
+          dmg_arm=$(ls release/*-arm64.dmg | head -1)
+          dmg_intel=$(ls release/*.dmg | grep -v -- '-arm64.dmg' | head -1)
+          if [ -z "$dmg_arm" ] || [ -z "$dmg_intel" ]; then echo "a dmg is missing"; exit 1; fi
+          version=$(basename "$dmg_arm" | sed -E 's/^PharmaDesk-([0-9.]+)-arm64\.dmg$/\1/')
+          base="https://github.com/Omarmohammed05/pharmadesk-ci/releases/download/$version"
+          python3 - "$dmg_arm" "$dmg_intel" "$version" "$base" <<'PY'
+          import hashlib, json, os, sys
+          arm, intel, version, base = sys.argv[1:5]
+          def entry(path):
+              digest = hashlib.sha256()
+              with open(path, 'rb') as handle:
+                  for chunk in iter(lambda: handle.read(1 << 20), b''):
+                      digest.update(chunk)
+              return {"url": f"{base}/{os.path.basename(path)}", "sha256": digest.hexdigest(), "size": os.path.getsize(path)}
+          doc = {
+              "version": version,
+              "notes": f"macOS build of PharmaDesk {version}. Unsigned: Gatekeeper warns on first run.",
+              "assets": {"mac-arm64": entry(arm), "mac-x64": entry(intel)},
+          }
+          with open('release/update-mac.json', 'w') as out:
+              out.write(json.dumps(doc, indent=1))
+          print(json.dumps(doc))
+          PY
+
       - name: Attach both dmgs to the release the download page links to
         working-directory: src
         env:
@@ -378,7 +434,7 @@ jobs:
           # A published version's bytes never change. If either dmg is already on the
           # release, the job stops here instead of overwriting it.
           published=$(gh release view "$version" --repo Omarmohammed05/pharmadesk-ci --json assets --jq '.assets[].name' 2>/dev/null || true)
-          for name in "$(basename "$dmg_arm")" "$(basename "$dmg_intel")"; do
+          for name in "$(basename "$dmg_arm")" "$(basename "$dmg_intel")" update-mac.json; do
             if printf '%s\n' "$published" | grep -Fxq "$name"; then
               echo "refusing to overwrite $name: $version is already published with that asset. A published version's bytes never change, so bump the version in package.json and build a new one." >&2
               exit 1
@@ -386,4 +442,4 @@ jobs:
           done
           gh release view "$version" --repo Omarmohammed05/pharmadesk-ci >/dev/null 2>&1 || \
             gh release create "$version" --repo Omarmohammed05/pharmadesk-ci --prerelease --title "PharmaDesk $version" --notes "PharmaDesk $version. Unsigned: Windows SmartScreen and macOS Gatekeeper will warn on first run."
-          gh release upload "$version" "$dmg_arm" "$dmg_intel" --repo Omarmohammed05/pharmadesk-ci
+          gh release upload "$version" "$dmg_arm" "$dmg_intel" release/update-mac.json --repo Omarmohammed05/pharmadesk-ci
