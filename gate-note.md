@@ -6,3 +6,5 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 - 2026-12-18T00:26Z gate for pharmadesk a9ccebd (update redirect hop check)
 
 - 2026-12-18T00:55Z second gate for pharmadesk a9ccebd (windows search wall-clock flake 925ms/900ms; same test 543ms in the previous run)
+
+- 2026-12-18T00:56Z final gate for pharmadesk 1037b46 (search wall-clock ceiling 900 -> 2500ms, name matches assertion)
