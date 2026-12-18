@@ -2,3 +2,5 @@ Merged head 2090c2e is the commit this gate is asked to run on: look/editorial, 
 Gate run on the final head: pharmadesk main at e63210c (1.3.0), group three merged. Triggered at 00:42 on 2026-12-18.
 Gate re-run on pharmadesk main at 679784f (thermal test made cross-platform). Triggered at 01:14 on 2026-12-18.
 Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-only). Triggered at 01:47 on 2026-12-18.
+
+- 2026-12-18T00:26Z gate for pharmadesk a9ccebd (update redirect hop check)
