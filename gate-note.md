@@ -14,3 +14,5 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 - 2026-12-19T08:42Z gate for pharmadesk 74cfc62 (print test: the real /dev/null assertion is POSIX only)
 
 - 2026-12-19T09:00Z gate for pharmadesk 921c8b4 (update: newest release that can serve this machine wins)
+
+- 2026-12-19 17:31 drawer + discount approval gate (pharmadesk 14a1544)
