@@ -18,3 +18,5 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 - 2026-12-19 17:31 drawer + discount approval gate (pharmadesk 14a1544)
 
 - 2026-12-19 17:54 stagnant stock report gate (pharmadesk fc6f9aa)
+
+- 2026-12-19 18:14 stagnant date fix gate (pharmadesk 8e1b0db)
