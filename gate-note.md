@@ -10,3 +10,5 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 - 2026-12-18T00:56Z final gate for pharmadesk 1037b46 (search wall-clock ceiling 900 -> 2500ms, name matches assertion)
 
 - 2026-12-19T08:08Z gate for pharmadesk 3b30084 (print: sent is not printed, three outcomes)
+
+- 2026-12-19T08:42Z gate for pharmadesk 74cfc62 (print test: the real /dev/null assertion is POSIX only)
