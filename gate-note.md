@@ -27,3 +27,5 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 gate 2026-12-19T17:37:10Z 5f3fe97 phase2 alternatives
 gate 2026-12-19T19:41:08Z af00d56 phase2 stocktake + order sheet cover/pdf
 gate 2026-12-19T20:15:55Z 83af754 stocktake print/pdf + printed totals
+
+- 2026-12-19 23:17 EET: gate for 90450f0 (accounts: payroll, asset and position statements on screen with PDF and Excel)
