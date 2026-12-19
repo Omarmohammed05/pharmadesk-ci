@@ -29,3 +29,5 @@ gate 2026-12-19T19:41:08Z af00d56 phase2 stocktake + order sheet cover/pdf
 gate 2026-12-19T20:15:55Z 83af754 stocktake print/pdf + printed totals
 
 - 2026-12-19 23:17 EET: gate for 90450f0 (accounts: payroll, asset and position statements on screen with PDF and Excel)
+
+- 2026-12-19 23:50 EET: gate for 35f0d27 (expenses: a stored category key reads in Arabic in the list)
