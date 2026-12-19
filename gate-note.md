@@ -31,3 +31,5 @@ gate 2026-12-19T20:15:55Z 83af754 stocktake print/pdf + printed totals
 - 2026-12-19 23:17 EET: gate for 90450f0 (accounts: payroll, asset and position statements on screen with PDF and Excel)
 
 - 2026-12-19 23:50 EET: gate for 35f0d27 (expenses: a stored category key reads in Arabic in the list)
+
+- 2026-12-19 23:54 EET: gate for f308d7c (accounts: الموقف المالي says receipts and payments)
