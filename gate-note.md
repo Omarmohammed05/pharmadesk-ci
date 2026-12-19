@@ -24,3 +24,4 @@ Gate re-run on pharmadesk main at 5a498dc (thermal missing-device case POSIX-onl
 - 2026-12-19 18:41 price label gate (pharmadesk 403db96)
 
 - 2026-12-19 19:07 purchase return gate (pharmadesk d52fd19)
+gate 2026-12-19T17:37:10Z 5f3fe97 phase2 alternatives
